@@ -12,7 +12,11 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .config import ROOT, Settings
-from .contracts import ChatRequest, NewConversation, ToolUpdate
+from .contracts import ChatRequest, NewConversation, ToolUpdate, ModelDownloadRequest
+from .downloads import ModelDownloads
+from .hardware import inspect_hardware
+from .model_catalog import CATALOG_NAMES, recommend
+from .runtime import RuntimeProcess
 from .model import OllamaAdapter
 from .orchestration import Runner
 from .storage import Store, now
@@ -20,11 +24,13 @@ from .tooling import Tools
 
 ORIGINS = {'http://127.0.0.1:8765', 'http://localhost:8765', 'http://127.0.0.1:5173', 'http://localhost:5173'}
 
-def create_app(settings=None, model=None):
+def create_app(settings=None, model=None, download_transport=None):
     settings = settings or Settings.load()
     key = settings.prepare()
     sessions = {}
     tasks = {}
+    hardware_cache = {'value': None, 'time': 0}
+    hardware_lock = asyncio.Lock()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -32,6 +38,8 @@ def create_app(settings=None, model=None):
         store.execute("UPDATE runs SET status='interrupted',error='Application restarted before completion.' WHERE status='running'")
         app.state.store = store
         app.state.model = model or OllamaAdapter(settings.ollama_url)
+        app.state.downloads = ModelDownloads(store, settings.ollama_url, download_transport)
+        app.state.runtime = RuntimeProcess(settings.data_dir, settings.ollama_url)
         tools = Tools(store)
         app.state.tools = tools
         await tools.start()
@@ -43,7 +51,9 @@ def create_app(settings=None, model=None):
             for task in pending:
                 task.cancel()
             await asyncio.gather(*pending, return_exceptions=True)
+            await app.state.downloads.close()
             await tools.close()
+            await asyncio.to_thread(app.state.runtime.close)
             store.close()
 
     app = FastAPI(title='Local AI Workspace', version='0.1.0', lifespan=lifespan,
@@ -99,6 +109,55 @@ def create_app(settings=None, model=None):
     @app.get('/api/models')
     async def models():
         return await app.state.model.models()
+
+    @app.get('/api/model-setup')
+    async def model_setup(refresh: bool = False):
+        async with hardware_lock:
+            if refresh or hardware_cache['value'] is None or time.monotonic() - hardware_cache['time'] > 60:
+                hardware_cache['value'] = await asyncio.to_thread(inspect_hardware, settings.data_dir)
+                hardware_cache['time'] = time.monotonic()
+        hardware = hardware_cache['value']
+        runtime = await app.state.model.models()
+        return {'hardware': hardware, **recommend(hardware), 'runtime': runtime,
+                'runtime_installed': bool(app.state.runtime.binary()),
+                'installer_url': 'https://ollama.com/download/windows',
+                'downloads': app.state.downloads.list()}
+
+    @app.post('/api/runtime/start')
+    async def start_runtime():
+        if (await app.state.model.models())['available']:
+            return {'status': 'already_running'}
+        try:
+            await asyncio.to_thread(app.state.runtime.start)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc))
+        app.state.store.audit(None, 'ollama', 'runtime_start', 'Started installed loopback runtime with cloud features disabled')
+        return {'status': 'starting'}
+
+    @app.get('/api/model-downloads')
+    async def download_history():
+        return app.state.downloads.list()
+
+    @app.post('/api/model-downloads')
+    async def download_model(body: ModelDownloadRequest):
+        if body.model not in CATALOG_NAMES:
+            raise HTTPException(400, 'Choose a reviewed local model from the model catalog.')
+        runtime = await app.state.model.models()
+        if not runtime['available']:
+            raise HTTPException(503, runtime['error'])
+        if body.model in {m.get('name') for m in runtime['models']}:
+            raise HTTPException(409, 'This model is already installed. Select Use model instead.')
+        try:
+            return app.state.downloads.start(body.model)
+        except RuntimeError as exc:
+            raise HTTPException(409, str(exc))
+
+    @app.post('/api/model-downloads/{identifier}/cancel')
+    async def cancel_download(identifier: str):
+        try:
+            return await app.state.downloads.cancel(identifier)
+        except KeyError:
+            raise HTTPException(404, 'Download not found.')
 
     @app.get('/api/conversations')
     async def conversations():

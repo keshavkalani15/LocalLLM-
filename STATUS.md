@@ -14,6 +14,8 @@ Initial application foundation and first MCP tool built from scratch. This is re
 - Explicit LangGraph proposal -> current schema/policy gate -> MCP result -> model loop, with a step budget and cancellation.
 - Calculator enable/disable applies at dispatch; observable outcomes are audited.
 - Local launcher and dependency/setup scripts; exact Python and npm dependency locks.
+- In-app Models screen: native hardware inspection, conservative Qwen3 suggestions, official runtime installer link, starting an installed Ollama, explicit model downloads, per-file progress/cancel/retry history and installed-model selection.
+- Recommendations use total/available RAM, an individual GPU's detected free memory and estimated disk headroom. Unknown GPU memory stays unknown; GPU acceleration and performance are not assumed.
 
 ## Verification
 
@@ -26,7 +28,7 @@ Initial application foundation and first MCP tool built from scratch. This is re
 
 ## Immediate blocker
 
-Ollama was not found on PATH or at the normal per-user install location; no service responded at 127.0.0.1:11434, and no default local model manifests were found. No runtime or model was downloaded. Provision Ollama and a local tool-capable model to verify real inference. An initial CPU candidate is qwen3:1.7b; benchmark rather than assuming it is the final model.
+Ollama was not found on PATH or at the normal per-user install location; no service responded at 127.0.0.1:11434, and no default local model manifests were found. No runtime or model was downloaded. Use Models in the app to inspect hardware, install/start the runtime and request a download. qwen3:1.7b is an initial CPU candidate, not a proven final model. Protocol and browser progress tests use fixtures rather than actual registry transfers.
 
 ## Next concrete task
 

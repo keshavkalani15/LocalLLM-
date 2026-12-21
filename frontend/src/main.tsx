@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUp, Square, Plus, MessageSquare, SlidersHorizontal, Activity, Cpu, ShieldCheck, ChevronDown, Calculator, RefreshCw, Terminal, ArrowRight, AlertCircle } from 'lucide-react';
 import './style.css';
+import ModelsPage from './ModelsPage';
 
 type Conversation = { id: string; title: string };
 type Message = { role: string; content: string; tool_name?: string; tool_calls?: unknown[] };
@@ -14,7 +15,7 @@ function App() {
   const [ready, setReady] = useState(false);
   const [bootError, setBootError] = useState('');
   const [error, setError] = useState('');
-  const [page, setPage] = useState<'chat' | 'tools' | 'audit'>('chat');
+  const [page, setPage] = useState<'chat' | 'tools' | 'audit' | 'models'>('chat');
   const [health, setHealth] = useState<Health | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selected, setSelected] = useState('');
@@ -42,7 +43,7 @@ function App() {
   async function refresh(token = csrf) {
     const [h, c, t] = await Promise.all([api<Health>('/health', {}, token), api<Conversation[]>('/conversations', {}, token), api<Tool[]>('/tools', {}, token)]);
     setHealth(h); setConversations(c); setTools(t);
-    if (h.runtime.models.length && !h.runtime.models.some(m => m.name === model)) setModel(h.runtime.models[0].name);
+    setModel(current => h.runtime.models.some(m => m.name === current) ? current : h.runtime.models[0]?.name || '');
   }
 
   useEffect(() => {
@@ -109,6 +110,7 @@ function App() {
       <button className="new-chat" disabled={busy} onClick={() => {setSelected(''); setMessages([]); setPage('chat'); setError('');}}><Plus size={17}/> New conversation <span>+</span></button>
       <div className="section-label">WORKSPACE</div>
       <button className={`nav ${page === 'chat' ? 'active' : ''}`} onClick={() => setPage('chat')}><MessageSquare size={17}/> Conversations</button>
+      <button className={`nav ${page === 'models' ? 'active' : ''}`} onClick={() => setPage('models')}><Cpu size={17}/> Models</button>
       <button className={`nav ${page === 'tools' ? 'active' : ''}`} onClick={() => setPage('tools')}><SlidersHorizontal size={17}/> Tools <span className="count">{tools.filter(t => t.enabled).length}</span></button>
       <button className={`nav ${page === 'audit' ? 'active' : ''}`} onClick={showAudit}><Activity size={17}/> Activity</button>
       <div className="section-label recent">RECENT CONVERSATIONS</div>
@@ -117,7 +119,7 @@ function App() {
       <div className="owner"><span>K</span><div><strong>Local owner</strong><small>Personal workspace</small></div></div>
     </aside>
     <main>
-      <header><div className="breadcrumb">Workspace <span>/</span> <strong>{page === 'chat' ? 'Conversation' : page === 'tools' ? 'Tool settings' : 'Activity'}</strong></div><span className="private-pill"><ShieldCheck size={14}/> Local inference</span></header>
+      <header><div className="breadcrumb">Workspace <span>/</span> <strong>{({chat: 'Conversation', tools: 'Tool settings', audit: 'Activity', models: 'Local models'})[page]}</strong></div><span className="private-pill"><ShieldCheck size={14}/> Local inference</span></header>
       {error && <div className="error" role="alert"><AlertCircle size={17}/><span>{error}</span><button onClick={() => setError('')}>Dismiss</button></div>}
       {page === 'chat' && <>
         <div className="chat-body">
@@ -126,11 +128,12 @@ function App() {
           </section> : <div className="transcript">{messages.map((m, i) => m.role === 'tool' ? <div className="tool-result" key={i}><Calculator size={15}/><span>Calculator result</span><code>{m.content}</code></div> : m.content && <article className={`message ${m.role}`} key={i}><div className="message-label">{m.role === 'user' ? 'You' : 'Local AI'}</div><div className="message-text">{m.content}</div></article>)}{busy && <article className="message assistant"><div className="message-label">Local AI <span className="working"/></div><div className="message-text">{live}</div><div className="run-status">{status}</div></article>}<div ref={bottom}/></div>}
         </div>
         <div className="composer-area">
-          {!health?.runtime.available && <div className="setup-notice"><AlertCircle size={18}/><div><strong>Connect your local model to get started</strong><p>Install and start Ollama, download a model, then refresh.</p></div><button title="Refresh runtime status" onClick={() => refresh().catch(e => setError(e.message))}><RefreshCw size={16}/></button></div>}
-          <form className="composer" onSubmit={send}><textarea aria-label="Message" placeholder="Ask your local AI anything…" value={input} disabled={busy} onChange={e => setInput(e.target.value)} onKeyDown={e => {if (e.key === 'Enter' && !e.shiftKey) {e.preventDefault(); void send();}}} maxLength={6000}/><div className="composer-bottom"><label className="model-select"><Cpu size={15}/><select aria-label="Local model" value={model} disabled={busy} onChange={e => setModel(e.target.value)}>{!health?.runtime.models.length && <option value="">No local model found</option>}{health?.runtime.models.map(m => <option key={m.name} value={m.name}>{m.name}</option>)}</select><ChevronDown size={13}/></label>{busy ? <button type="button" className="send" aria-label="Stop response" onClick={stop}><Square size={15}/></button> : <button className="send" aria-label="Send message" disabled={!input.trim() || !model || !health?.runtime.available}><ArrowUp size={19}/></button>}</div></form>
+          {(!health?.runtime.available || !health.runtime.models.length) && <div className="setup-notice"><AlertCircle size={18}/><div><strong>Choose a local model to get started</strong><p>Check your PC and download a suggested model in Models.</p></div><button className="setup-model-link" onClick={() => setPage('models')}>Set up model <ArrowRight size={14}/></button></div>}
+          <form className="composer" onSubmit={send}><textarea aria-label="Message" placeholder="Ask your local AI anything…" value={input} disabled={busy} onChange={e => setInput(e.target.value)} onKeyDown={e => {if (e.key === 'Enter' && !e.shiftKey) {e.preventDefault(); void send();}}} maxLength={6000}/><div className="composer-bottom"><div className="composer-model-controls"><label className="model-select"><Cpu size={15}/><select aria-label="Local model" value={model} disabled={busy} onChange={e => setModel(e.target.value)}>{!health?.runtime.models.length && <option value="">No local model found</option>}{health?.runtime.models.map(m => <option key={m.name} value={m.name}>{m.name}</option>)}</select><ChevronDown size={13}/></label><button type="button" className="manage-models" onClick={() => setPage('models')}>Models</button></div>{busy ? <button type="button" className="send" aria-label="Stop response" onClick={stop}><Square size={15}/></button> : <button className="send" aria-label="Send message" disabled={!input.trim() || !model || !health?.runtime.available}><ArrowUp size={19}/></button>}</div></form>
           <p className="composer-note">Local models can make mistakes. Check important answers. <span>Enter to send · Shift + Enter for a new line</span></p>
         </div>
       </>}
+      {page === 'models' && <ModelsPage api={api} onChanged={() => refresh()} onSelect={name => {setModel(name); setPage('chat');}}/>}
       {page === 'tools' && <section className="settings"><div className="eyebrow">CONNECTED CAPABILITIES</div><h1>Your tools</h1><p className="muted">Enable a tool to make it available to your local model. Every call is checked before execution.</p>{health?.tools.error && <p className="error">{health.tools.error}</p>}{tools.map(t => <div className="tool-card" key={t.name}><div className="tool-icon"><Calculator size={24}/></div><div><h3>Calculator</h3><p>{t.description}</p><span className="tool-badge">MCP · Local</span><span className="access">{t.access}</span></div><button role="switch" aria-checked={t.enabled} aria-label="Enable calculator" className={`toggle ${t.enabled ? 'on' : ''}`} onClick={() => toggle(t)}><span/></button></div>)}<p className="build-note">Initial build: the reviewed calculator provider is connected. Additional server registration, documents and other required tools are tracked in the implementation checklist.</p></section>}
       {page === 'audit' && <section className="settings"><div className="eyebrow">OBSERVABLE EXECUTION</div><h1>Activity</h1><p className="muted">Local records of tool decisions, outcomes and settings changes.</p>{!audit.length && <div className="empty-state"><Activity size={28}/><h3>No activity yet</h3><p>Tool calls and configuration changes will appear here.</p></div>}{audit.map(a => <div className="audit-row" key={a.id}><span className={`audit-dot ${a.decision === 'denied_or_failed' ? 'bad' : ''}`}/><div><strong>{a.tool || 'Application'} <small>{a.decision.replaceAll('_', ' ')}</small></strong><p>{a.summary}</p><time>{new Date(a.created_at).toLocaleString()}</time></div></div>)}</section>}
     </main>

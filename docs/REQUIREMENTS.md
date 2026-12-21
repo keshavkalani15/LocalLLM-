@@ -20,5 +20,6 @@ Current working target: Windows, each user installs locally; CPU baseline, assum
 | R12 | Model and tool evaluation | Actual consistent task suite, latency/resource/failure report |
 | R13 | Installable delivery | Clean supported PC install/start/restart with core offline operation after assets provisioned |
 | R14 | Useful output generation | Approved creation of valid note/PDF/DOCX with preview and no duplicate side effects |
+| R15 | In-app hardware-guided model setup | Show detected hardware, explain estimates, explicitly download through Ollama with progress/cancel and select an installed local model |
 
 No cloud control plane. Gmail/calendar and audio/video are later extensions. Do not infer implementation or approvals from older AI-generated documents. This repository begins from scratch.

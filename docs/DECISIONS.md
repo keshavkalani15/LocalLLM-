@@ -7,3 +7,5 @@
 - Show real setup failures rather than generated/demo answers. No model download on page load or silent cloud fallback.
 - Choose model and hardware capabilities from measured tests after Ollama/model provisioning.
 - Current build stage, verification and next task are recorded in STATUS.md.
+- Model setup is in-app. Four reviewed Qwen3 tags are offered initially. Download sizes come from the Ollama library; RAM/VRAM/disk thresholds are conservative engineering estimates, not vendor minimums or benchmark results.
+- Unknown GPU VRAM is not guessed or summed across adapters. Downloads require a direct user action and are not exposed as an LLM tool.

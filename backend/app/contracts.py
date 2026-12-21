@@ -1,4 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -12,6 +13,10 @@ class ChatRequest(StrictModel):
 
 class ToolUpdate(StrictModel):
     enabled: bool
+
+class ModelDownloadRequest(StrictModel):
+    model: str = Field(min_length=1, max_length=100)
+    confirmed: Literal[True]
 
 class ToolProposal(StrictModel):
     name: str = Field(min_length=1, max_length=100)

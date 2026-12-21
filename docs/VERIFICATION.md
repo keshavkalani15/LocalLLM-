@@ -4,9 +4,9 @@ These results cover the current foundation, calculator and controlled orchestrat
 
 | Check | Result | What it establishes |
 |---|---|---|
-| `.venv/Scripts/python.exe -m pytest tests -q` | 28 passed | Arithmetic, actual MCP stdio, permission/disable checks, fixture-driven graph workflow, session/CSRF/origin, persistence, limits, cancellation, direct answers and adapter transport checks |
+| `.venv/Scripts/python.exe -m pytest tests -q` | 39 passed | Original checks plus hardware sizing, native probe, individual GPU memory, model download progress/failure/cancel/allowlist and model setup API/session/consent |
 | `npm.cmd run build` in frontend | Passed | Strict TypeScript compilation and Vite production bundle |
-| `npx.cmd playwright test` in frontend | 1 passed | Actual FastAPI backend and Chrome UI: session, fragment removal, tool setting persistence, audit, desktop and mobile rendering |
+| `npx.cmd playwright test` in frontend | 3 passed | Original actual-app check; actual hardware/model manager on desktop/mobile; browser-fixture download progress and model selection with no real model transfer |
 | `python -m pip check` | Passed | No broken installed Python dependency requirements |
 | `npm audit --omit=dev --json` | 0 reported advisories | Production dependency advisory query at time checked; not a security certification |
 | Actual Ollama inference | Not run | Runtime/model missing on this PC |
