@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+test('real backend, tool setting, audit, reload and mobile layout', async ({ page }) => {
+  const key = readFileSync(resolve('../.data/owner.key'), 'utf8').trim();
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto('/#key=' + encodeURIComponent(key));
+  await expect(page.getByRole('heading', { name: /What would you like/ })).toBeVisible();
+  await expect(page).toHaveURL('http://127.0.0.1:8765/');
+  await page.screenshot({ path: 'test-results/workspace-desktop.png', fullPage: true });
+  await page.getByRole('button', { name: /^Tools/ }).click();
+  const toggle = page.getByRole('switch', { name: 'Enable calculator' });
+  await expect(toggle).toBeVisible();
+  const initial = await toggle.getAttribute('aria-checked');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', initial === 'true' ? 'false' : 'true');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /What would you like/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Tools/ }).click();
+  await expect(toggle).toHaveAttribute('aria-checked', initial === 'true' ? 'false' : 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', initial!);
+  await page.screenshot({ path: 'test-results/tools-desktop.png', fullPage: true });
+  await page.getByRole('button', { name: 'Activity', exact: true }).click();
+  await expect(page.getByText('calculator_compute').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Conversations', exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/workspace-mobile.png', fullPage: true });
+  expect(errors).toEqual([]);
+});
