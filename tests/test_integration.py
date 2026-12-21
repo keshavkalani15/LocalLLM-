@@ -115,6 +115,7 @@ def test_missing_ollama_is_explicit(tmp_path):
             return {'available': False, 'models': [], 'error': 'Ollama is unavailable.'}
     settings = Settings(data_dir=tmp_path)
     with TestClient(create_app(settings, Unavailable()), base_url='http://127.0.0.1:8765') as client:
+        assert client.get('/api/ready').json() == {'backend': 'ready', 'application': 'local-ai-workspace'}
         headers = login(client, settings)
         cid = client.post('/api/conversations', json={}, headers=headers).json()['id']
         response = client.post(f'/api/conversations/{cid}/runs', json={'model': 'local', 'content': 'Hello'}, headers=headers)

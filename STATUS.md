@@ -16,6 +16,8 @@ Initial application foundation and first MCP tool built from scratch. This is re
 - Local launcher and dependency/setup scripts; exact Python and npm dependency locks.
 - In-app Models screen: native hardware inspection, conservative Qwen3 suggestions, official runtime installer link, starting an installed Ollama, explicit model downloads, per-file progress/cancel/retry history and installed-model selection.
 - Recommendations use total/available RAM, an individual GPU's detected free memory and estimated disk headroom. Unknown GPU memory stays unknown; GPU acceleration and performance are not assumed.
+- Models also links to the full official Ollama catalog. Users can install another suitable local tool-capable model through Ollama and refresh the installed-model list.
+- Browser startup now uses a fast readiness endpoint independent of Ollama. Reopening an existing server and open-browser.cmd avoid a second server process; readiness/browser failures are reported.
 
 ## Verification
 

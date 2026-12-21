@@ -65,7 +65,7 @@ def create_app(settings=None, model=None, download_transport=None):
         from starlette.responses import JSONResponse
         if request.headers.get('origin') and request.headers['origin'] not in ORIGINS:
             return JSONResponse({'detail': 'Untrusted origin.'}, status_code=403)
-        if request.url.path.startswith('/api/') and request.url.path not in {'/api/session', '/api/health'}:
+        if request.url.path.startswith('/api/') and request.url.path not in {'/api/session', '/api/health', '/api/ready'}:
             session = sessions.get(request.cookies.get('local_session', ''))
             if not session or session['expires'] < time.time():
                 return JSONResponse({'detail': 'Open the application using its local launcher.'}, status_code=401)
@@ -98,6 +98,10 @@ def create_app(settings=None, model=None, download_transport=None):
         if not session or session['expires'] < time.time():
             raise HTTPException(401, 'Open the application using its local launcher.')
         return {'csrf': session['csrf'], 'profile': 'Local owner'}
+
+    @app.get('/api/ready')
+    async def ready():
+        return {'backend': 'ready', 'application': 'local-ai-workspace'}
 
     @app.get('/api/health')
     async def health():

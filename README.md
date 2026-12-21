@@ -6,9 +6,11 @@ This is the initial real application build. It is not yet the complete company d
 
 ## Run on this PC
 
-Dependencies and the frontend build have already been prepared here. Double-click **start.cmd**. A local console starts the backend and opens the browser. Close the console with Ctrl+C to stop. The launcher supplies the local browser session; opening a bare URL without that session will request the launcher.
+Dependencies and the frontend build have already been prepared here. Double-click **start.cmd**. A local console starts the backend and opens the browser. Close the console with Ctrl+C to stop. The launcher supplies the local browser session; opening a bare URL without that session will request the launcher. If the server is already running, double-clicking start.cmd reopens the existing workspace. **open-browser.cmd** also reopens it without starting another server.
 
 Open **Models** in the sidebar or use **Set up model** from chat. The application shows detected CPU, total/available RAM, GPU details when available, and free space on the application drive. It suggests a local model from a reviewed Qwen3 catalog using conservative sizing rules. These are estimates, not measured performance or guaranteed compatibility.
+
+For more choices, **Browse Ollama models** opens the official catalog. Choose a local chat model with tool support and an appropriate size, download it through Ollama, then return to Models and click Refresh. Installed local models are discovered independently of the four suggested download cards. An embedding-only model is not a chat model, and cloud models are excluded. Compatibility and speed still require a real test.
 
 If Ollama is missing, use **Install Ollama** on that screen for the one-time official runtime installer. Return and click Refresh. If it is installed but stopped, **Start Ollama** starts its local service with cloud features disabled. Click a model's **Download** button, which displays its approximate size. The app tracks per-file progress and supports cancelling the request and retrying cached layers. **Use model** appears after installation is visible in Ollama. No terminal command is required for this model-download workflow.
 
