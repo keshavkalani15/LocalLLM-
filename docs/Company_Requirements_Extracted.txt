@@ -1,78 +1,77 @@
-
 === PAGE 1 ===
-Requirement Document: Local AI Tool Orchestration 
- 
-Project Title: 
-Design and Development of an On-Premise Large Language Model with Dynamic Tool 
-Orchestration 
- 
-Problem Statement: 
-Locally deployed Large Language Models provide greater privacy and control over sensitive information 
-but lack the broad capabilities of modern AI assistants because they cannot dynamically access external 
-information sources, applications, and computational tools. This project aims to develop an on-premise AI 
-orchestration system that enables a local LLM to understand user intent, dynamically select and invoke 
-appropriate tools, coordinate multiple tool calls, manage contextual information, and generate a unified 
-response while maintaining control over private data. The project will investigate efficient tool 
-orchestration, context management, prompt optimization, single-agent versus multi-agent architectures, 
-and protocols such as MCP or function calling. 
- 
-Project Scope:  
-1. Objective 
-Build a ChatGPT/Claude-equivalent AI assistant that runs entirely on private, on-premise hardware. The local LLM provides 
-the reasoning capability; the system must additionally connect that LLM to external tools and data sources, since a model alo ne 
-cannot browse, execute code, or act on live information. The core requirement is that the entire stack — model and 
-orchestration — runs on our own infrastructure, not on external hosted APIs. 
-2. Hardware Constraint 
-• The system must run on the hardware we already own (to be shared with the team).  
-• Model selection, quantization, and architecture choices must fit within this hardware's memory/compute budget rather than 
-assuming unlimited GPU capacity. 
-• The team should benchmark a few candidate local model sizes and report realistic latency/quality trade -offs on our 
-hardware, not just on paper. 
-3. Local LLM (Core Reasoning Layer) 
-• Deploy an open-weight LLM locally (e.g., via vLLM, Ollama, llama.cpp, or similar serving stack). 
-• The model should support tool-use/function-calling natively or via a compatible framework. 
-• This is the foundation only — the model by itself is not the deliverable; tool orchestration on top of it is.  
-4. Tool Orchestration Layer 
-Research what ChatGPT and Claude currently expose as built-in tools/connectors, and replicate the equivalent capability 
-locally using an open protocol (e.g., MCP — Model Context Protocol) so tools can be added without redesigning the core 
-system. 
-Minimum tool set to research and implement: 
-• Web search / browsing — real-time internet lookup. 
-• Code execution — sandboxed code interpreter for calculations, data analysis, scripting. 
-• File / document handling — read and reason over uploaded PDFs, Word, Excel, images. 
-• Calculator / structured computation for precise numeric tasks. 
-• Memory — persistent context across sessions (user preferences, past tasks). 
-• Connector framework — a general mechanism to plug in additional tools later (e.g., email, calendar, CRM, databases) 
-without rebuilding the core. 
+Requirement Document: Local AI Tool Orchestration
+
+Project Title:
+Design and Development of an On-Premise Large Language Model with Dynamic Tool
+Orchestration
+
+Problem Statement:
+Locally deployed Large Language Models provide greater privacy and control over sensitive information
+but lack the broad capabilities of modern AI assistants because they cannot dynamically access external
+information sources, applications, and computational tools. This project aims to develop an on-premise AI
+orchestration system that enables a local LLM to understand user intent, dynamically select and invoke
+appropriate tools, coordinate multiple tool calls, manage contextual information, and generate a unified
+response while maintaining control over private data. The project will investigate efficient tool
+orchestration, context management, prompt optimization, single-agent versus multi-agent architectures,
+and protocols such as MCP or function calling.
+
+Project Scope:
+1. Objective
+Build a ChatGPT/Claude-equivalent AI assistant that runs entirely on private, on-premise hardware. The local LLM provides
+the reasoning capability; the system must additionally connect that LLM to external tools and data sources, since a model alo ne
+cannot browse, execute code, or act on live information. The core requirement is that the entire stack — model and
+orchestration — runs on our own infrastructure, not on external hosted APIs.
+2. Hardware Constraint
+• The system must run on the hardware we already own (to be shared with the team).
+• Model selection, quantization, and architecture choices must fit within this hardware's memory/compute budget rather than
+assuming unlimited GPU capacity.
+• The team should benchmark a few candidate local model sizes and report realistic latency/quality trade -offs on our
+hardware, not just on paper.
+3. Local LLM (Core Reasoning Layer)
+• Deploy an open-weight LLM locally (e.g., via vLLM, Ollama, llama.cpp, or similar serving stack).
+• The model should support tool-use/function-calling natively or via a compatible framework.
+• This is the foundation only — the model by itself is not the deliverable; tool orchestration on top of it is.
+4. Tool Orchestration Layer
+Research what ChatGPT and Claude currently expose as built-in tools/connectors, and replicate the equivalent capability
+locally using an open protocol (e.g., MCP — Model Context Protocol) so tools can be added without redesigning the core
+system.
+Minimum tool set to research and implement:
+• Web search / browsing — real-time internet lookup.
+• Code execution — sandboxed code interpreter for calculations, data analysis, scripting.
+• File / document handling — read and reason over uploaded PDFs, Word, Excel, images.
+• Calculator / structured computation for precise numeric tasks.
+• Memory — persistent context across sessions (user preferences, past tasks).
+• Connector framework — a general mechanism to plug in additional tools later (e.g., email, calendar, CRM, databases)
+without rebuilding the core.
 
 === PAGE 2 ===
-5. Tool Discovery & Selection 
-• The assistant should decide on its own which tool (if any) a request needs — the user should not have to manually pick a 
-tool. 
-• Tools should be dynamically discoverable/registered rather than all hardcoded permanently into the model's context 
-window. 
-6. Permissions & Safety 
-• Every tool should have a defined access level (e.g., read-only vs. an action that changes/sends something). 
-• Actions that modify or send data on the user's behalf should require explicit approval before executing.  
-• All tool calls and their results should be logged for auditability. 
-7. Multimodal Support 
-• Support at least text and image input at minimum; PDF and document understanding should build on the local model or a 
-paired local vision model. 
-• Audio/video support can be a stretch goal depending on hardware capacity.  
-8. Non-Functional Requirements 
-• No mandatory reliance on external AI APIs for core reasoning — data and reasoning stay on our infrastructure. 
-• External tools (e.g., live web search) may still call the internet, but only for the specific query needed — not to send our 
-data out. 
-• Reasonable end-to-end response latency for an interactive chat experience. 
-9. Research Component 
-This is a research-heavy build, not a fixed spec. The team should investigate and document: 
-• Which open tool-orchestration protocol/framework fits best (MCP vs. custom function-calling vs. agent frameworks). 
-• How to keep tool selection accurate as the number of connected tools grows. 
-• Trade-offs between model size and tool-use reliability on our hardware. 
-10. Minimum Demonstration 
-• A single chat interface, backed entirely by local infrastructure. 
-• The assistant correctly and automatically decides to use at least three different tools across a multi -part conversation (e.g., 
-web search, code execution, file reading). 
-• At least one action requiring approval is demonstrated end-to-end (request → approval → execution). 
-• No user-facing data or model reasoning leaves our infrastructure except the minimum required for an explicitly invoked 
-external tool (e.g., a web search query). 
+5. Tool Discovery & Selection
+• The assistant should decide on its own which tool (if any) a request needs — the user should not have to manually pick a
+tool.
+• Tools should be dynamically discoverable/registered rather than all hardcoded permanently into the model's context
+window.
+6. Permissions & Safety
+• Every tool should have a defined access level (e.g., read-only vs. an action that changes/sends something).
+• Actions that modify or send data on the user's behalf should require explicit approval before executing.
+• All tool calls and their results should be logged for auditability.
+7. Multimodal Support
+• Support at least text and image input at minimum; PDF and document understanding should build on the local model or a
+paired local vision model.
+• Audio/video support can be a stretch goal depending on hardware capacity.
+8. Non-Functional Requirements
+• No mandatory reliance on external AI APIs for core reasoning — data and reasoning stay on our infrastructure.
+• External tools (e.g., live web search) may still call the internet, but only for the specific query needed — not to send our
+data out.
+• Reasonable end-to-end response latency for an interactive chat experience.
+9. Research Component
+This is a research-heavy build, not a fixed spec. The team should investigate and document:
+• Which open tool-orchestration protocol/framework fits best (MCP vs. custom function-calling vs. agent frameworks).
+• How to keep tool selection accurate as the number of connected tools grows.
+• Trade-offs between model size and tool-use reliability on our hardware.
+10. Minimum Demonstration
+• A single chat interface, backed entirely by local infrastructure.
+• The assistant correctly and automatically decides to use at least three different tools across a multi -part conversation (e.g.,
+web search, code execution, file reading).
+• At least one action requiring approval is demonstrated end-to-end (request → approval → execution).
+• No user-facing data or model reasoning leaves our infrastructure except the minimum required for an explicitly invoked
+external tool (e.g., a web search query).
